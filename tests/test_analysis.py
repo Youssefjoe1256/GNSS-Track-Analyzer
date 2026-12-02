@@ -123,3 +123,12 @@ def test_decorator_and_settings():
     assert analyze.__name__ == "analyze"
     with pytest.raises(ValueError):
         Settings(max_speed=float("nan"))
+
+
+def test_output_collision_preserves_input(tmp_path, row):
+    src = tmp_path / "accepted.csv"
+    write_csv(src, [row])
+    original = src.read_bytes()
+    with pytest.raises(ValueError, match="distinct"):
+        run_pipeline(src, tmp_path)
+    assert src.read_bytes() == original
