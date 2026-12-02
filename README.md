@@ -25,3 +25,17 @@ checks displacement from the last accepted position using the UTC interval.
 Rejected points never update that reference. Duplicate or backwards times
 relative to the accepted reference are rejected. The output folder contains
 accepted.csv and rejected.csv, with source identifiers and all failed rules.
+
+## Object model
+
+```mermaid
+classDiagram
+  GNSSTrack o-- GNSSPoint
+  TrackAnalyzer o-- BaseFilter
+  BaseFilter <|-- AccuracyFilter
+  BaseFilter <|-- SatelliteFilter
+```
+
+A point records one observation. A track preserves source order and gives the
+earliest and latest usable UTC times. The analyzer applies its filtering
+components and updates the time reference only on acceptance.

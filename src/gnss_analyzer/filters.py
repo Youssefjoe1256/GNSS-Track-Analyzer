@@ -1,4 +1,7 @@
 """Composable predicates. Each failed predicate contributes its own reason."""
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from .models import GNSSPoint
 from functools import partial
 from .parsing import number
 
@@ -46,3 +49,29 @@ def apply_filters(rows, *filters):
         else:
             accepted.append(row)
     return accepted, rejected
+
+
+class BaseFilter(ABC):
+    reason: str
+
+    @abstractmethod
+    def accepts(self, point: GNSSPoint) -> bool:
+        """Return whether the typed measurement satisfies this rule."""
+
+
+@dataclass(frozen=True)
+class AccuracyFilter(BaseFilter):
+    maximum: float = 5.0
+    reason = "accuracy_within_limit"
+
+    def accepts(self, point):
+        return point.accuracy_m is not None and point.accuracy_m <= self.maximum
+
+
+@dataclass(frozen=True)
+class SatelliteFilter(BaseFilter):
+    minimum: int = 8
+    reason = "min_satellites"
+
+    def accepts(self, point):
+        return point.satellites is not None and point.satellites >= self.minimum
