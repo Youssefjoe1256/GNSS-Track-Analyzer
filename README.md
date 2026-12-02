@@ -39,3 +39,20 @@ classDiagram
 A point records one observation. A track preserves source order and gives the
 earliest and latest usable UTC times. The analyzer applies its filtering
 components and updates the time reference only on acceptance.
+
+## Analysis
+
+```sh
+python main.py data/rower_pomiar_surowy.csv --output output/cycling/report.json
+python main.py data/dron_pomiar_surowy.csv --output output/drone/report.json
+```
+
+Each report includes the raw profile, filter settings, units, motion summary and
+reason counts. The JSON-lines analysis.log records row numbers, source IDs,
+reasons and elapsed processing time. The pipeline reads and classifies one row
+at a time. Session duration spans the earliest to the latest usable timestamp.
+An accepted interval contributes its Haversine distance. It contributes moving
+time when its **starting** recorded speed exceeds 1 km/h. Gaps over 10 seconds
+start a new segment and contribute neither distance nor moving time. Both
+limits are configurable. Horizontal distance from noisy accepted positions
+can differ from the cycling loop's 9.23 km reference.
