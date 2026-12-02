@@ -12,3 +12,16 @@ malformed or out-of-range field is counted against that field. Speed statistics
 use every finite, nonnegative recorded speed, even when coordinates are missing.
 Unusually high but parseable speeds remain visible in the raw report.
 Naive timestamps in these educational CSVs represent UTC.
+
+## Filtering
+
+```sh
+python main.py data/rower_pomiar_surowy.csv --min-satellites 8 --max-accuracy 5
+```
+
+The default limits are at least 8 satellites, at most 5 m reported error and
+a recorded speed of 0–60 km/h. The optional `--max-ground-speed` (km/h)
+checks displacement from the last accepted position using the UTC interval.
+Rejected points never update that reference. Duplicate or backwards times
+relative to the accepted reference are rejected. The output folder contains
+accepted.csv and rejected.csv, with source identifiers and all failed rules.
