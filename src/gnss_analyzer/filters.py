@@ -46,3 +46,34 @@ def apply_filters(rows, *filters):
         else:
             accepted.append(row)
     return accepted, rejected
+
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from .models import GNSSPoint
+
+
+class BaseFilter(ABC):
+    reason: str
+
+    @abstractmethod
+    def accepts(self, point: GNSSPoint) -> bool:
+        """Return whether the typed measurement satisfies this rule."""
+
+
+@dataclass(frozen=True)
+class AccuracyFilter(BaseFilter):
+    maximum: float = 5.0
+    reason = "accuracy_within_limit"
+
+    def accepts(self, point):
+        return point.accuracy_m is not None and point.accuracy_m <= self.maximum
+
+
+@dataclass(frozen=True)
+class SatelliteFilter(BaseFilter):
+    minimum: int = 8
+    reason = "min_satellites"
+
+    def accepts(self, point):
+        return point.satellites is not None and point.satellites >= self.minimum
