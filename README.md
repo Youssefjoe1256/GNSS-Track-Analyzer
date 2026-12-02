@@ -56,3 +56,68 @@ time when its **starting** recorded speed exceeds 1 km/h. Gaps over 10 seconds
 start a new segment and contribute neither distance nor moving time. Both
 limits are configurable. Horizontal distance from noisy accepted positions
 can differ from the cycling loop's 9.23 km reference.
+
+## Reproduce the final results
+
+In a fresh clone, run these commands from the repository root. On Windows,
+use `py -3.14 -m venv .venv` and activate with `.venv\Scripts\activate`.
+
+```sh
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python main.py data/rower_pomiar_surowy.csv --max-ground-speed 60 --plots --output output/cycling/report.json
+python main.py data/dron_pomiar_surowy.csv --max-ground-speed 60 --plots --output output/drone/report.json
+python -m pytest -q
+```
+
+| Measurement | Bicycle loop | Drone survey |
+|---|---:|---:|
+| Input rows | 3,000 | 1,080 |
+| Accepted / rejected | 2,959 / 41 | 1,052 / 28 |
+| Horizontal distance | 9.494 km | 2.726 km |
+| Session time / moving time | 2,999 / 2,705 s | 1,079 / 1,071 s |
+| Maximum raw / accepted recorded speed | 143.97 / 17.35 km/h | 105.11 / 14.30 km/h |
+| Accepted altitude range | 204.28–473.17 m | 133.83–365.55 m |
+
+The two commands apply identical settings. Without the optional 60 km/h
+ground-speed check, the cycling estimate rises to 17.224 km and the drone
+estimate to 8.922 km. A point can pass the accuracy and satellite thresholds
+while its position jumps implausibly far in one second. A faster UAV could
+legitimately exceed 60 km/h, so both speed limits should reflect the mission.
+Altitude is recorded separately. Vertical changes do not enter the horizontal
+distance, and this analysis performs no altitude-spike filtering.
+
+The route plot uses every usable raw position in source order. Crosses mark
+rejected observations whose coordinates can be drawn. The speed plot includes
+finite rejected speeds, and its caption counts rows lacking a usable time or
+speed. The gap policy affects motion totals. Lines on plots connect observations
+for visualization. The educational routes are synthetic.
+
+![Bicycle speed and rejected observations](docs/images/cycling-speed.png)
+
+![Drone survey with rejected positioning jumps](docs/images/drone-trajectory.png)
+
+## Repository guide
+
+| Path | Purpose |
+|---|---|
+| `data/` | Original course CSVs |
+| `main.py` | CLI options, error handling and printed report |
+| `src/gnss_analyzer/loader.py`, `parsing.py`, `models.py` | Stream source rows, interpret individual fields and construct typed points |
+| `explorer.py`, `filters.py`, `geometry.py`, `analyzer.py` | Profile raw fields, classify observations and accumulate horizontal motion |
+| `pipeline.py`, `outputs.py`, `diagnostics.py` | Coordinate analysis, CSV exports, JSON and logs |
+| `visualizer.py` | Render trajectory and recorded-speed figures with matplotlib |
+| `tests/` | Pytest suite with boundary conditions and end-to-end file checks |
+| `output/` | Generated reports, decisions, diagnostics and optional plots, ignored by Git |
+
+Earliest and latest timestamps use every parseable source time. Raw speed
+statistics exclude missing, non-finite and negative speeds. Filters evaluate
+each observation independently before the temporal check. Rejections may have
+multiple reasons, so their counts can sum to more than the rejected row count.
+Undefined statistics appear as JSON null. Distinct fix labels are counted as
+they occur. The loader requires each of the nine named columns exactly once
+and accepts different column orders. Empty physical lines are separators.
+An invalid header or malformed CSV structure stops the run with an error.
+Summary-only analysis keeps running aggregates; plotting retains the series
+in memory.

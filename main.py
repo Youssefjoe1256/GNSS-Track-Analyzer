@@ -16,10 +16,13 @@ def main():
     parser.add_argument("--max-ground-speed", type=float, help="optional displacement limit in km/h")
     parser.add_argument("--moving-threshold", type=float, default=1.0, help="km/h")
     parser.add_argument("--max-gap", type=float, default=10.0, help="seconds")
+    parser.add_argument("--plots", action="store_true", help="save trajectory and speed PNGs")
     args = vars(parser.parse_args())
     source, output = args.pop("input"), args.pop("output")
     try:
-        report = run_pipeline(source, output, Settings(**args))
+        from src.gnss_analyzer.visualizer import TrackPlots
+        plots = TrackPlots() if args.pop("plots") else None
+        report = run_pipeline(source, output, Settings(**args), plots=plots)
     except (OSError, ValueError, ImportError) as error:
         parser.exit(1, f"Error: {error}\n")
     print(json.dumps(report, indent=2, allow_nan=False))

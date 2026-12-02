@@ -79,22 +79,25 @@ def run_pipeline(source, output, settings=Settings(), *, plots=None):
     logger = logging.Logger("gnss")
     with TemporaryDirectory(dir=folder) as temp:
         staging = Path(temp)
-        with (staging / "analysis.log").open("w", encoding="utf-8") as log:
-            handler = logging.StreamHandler(log)
-            handler.setFormatter(JsonFormatter())
-            logger.addHandler(handler)
-            try:
-                result = analyze(source, staging, settings, logger=logger,
-                                 observe=plots.add if plots is not None else None)
-                if plots is not None:
-                    plots.save(staging)
-                (staging / report.name).write_text(json.dumps(result, indent=2, allow_nan=False) + "\n",
-                                                   encoding="utf-8")
-            except (OSError, ValueError, ImportError) as error:
-                logger.error("fatal", extra={"details": {"error": str(error)}})
-                handler.flush()
+        try:
+            with (staging / "analysis.log").open("w", encoding="utf-8") as log:
+                handler = logging.StreamHandler(log)
+                handler.setFormatter(JsonFormatter())
+                logger.addHandler(handler)
+                try:
+                    result = analyze(source, staging, settings, logger=logger,
+                                     observe=plots.add if plots is not None else None)
+                    if plots is not None:
+                        plots.save(staging)
+                    (staging / report.name).write_text(
+                        json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+                except (OSError, ValueError, ImportError) as error:
+                    logger.error("fatal", extra={"details": {"error": str(error)}})
+                    raise
+        except (OSError, ValueError, ImportError):
+            if (staging / "analysis.log").exists():
                 (staging / "analysis.log").replace(folder / "analysis.log")
-                raise
+            raise
         for name in names:
             (staging / name).replace(folder / name)
     return result
