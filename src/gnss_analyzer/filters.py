@@ -1,4 +1,7 @@
 """Composable predicates. Each failed predicate contributes its own reason."""
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from .models import GNSSPoint
 from functools import partial
 from .parsing import number
 
@@ -46,11 +49,6 @@ def apply_filters(rows, *filters):
         else:
             accepted.append(row)
     return accepted, rejected
-
-
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from .models import GNSSPoint
 
 
 class BaseFilter(ABC):

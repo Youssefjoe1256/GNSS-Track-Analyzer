@@ -12,16 +12,16 @@ def haversine_distance(lat1, lon1, lat2, lon2):
 
 
 def temporal_reason(previous, current, max_ground_speed=None):
-    if previous is None or current["timestamp"] is None:
+    if previous is None or current.timestamp is None:
         return None
-    seconds = (current["timestamp"] - previous["timestamp"]).total_seconds()
+    seconds = (current.timestamp - previous.timestamp).total_seconds()
     if seconds == 0:
         return "duplicate_timestamp"
     if seconds < 0:
         return "out_of_order_timestamp"
-    if max_ground_speed is not None and None not in (current["latitude"], current["longitude"]):
-        distance = haversine_distance(previous["latitude"], previous["longitude"],
-                                      current["latitude"], current["longitude"])
+    if max_ground_speed is not None and None not in (current.latitude, current.longitude):
+        distance = haversine_distance(previous.latitude, previous.longitude,
+                                      current.latitude, current.longitude)
         if distance * 3.6 / seconds > max_ground_speed:
             return "implausible_ground_speed"
     return None
