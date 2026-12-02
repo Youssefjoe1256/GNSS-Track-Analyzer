@@ -1,18 +1,24 @@
-from pathlib import Path
+"""Explore an unmodified GNSS CSV file."""
 import argparse
+import json
+from pathlib import Path
 from src.gnss_analyzer.loader import read_rows
+from src.gnss_analyzer.parsing import parse_fields
+from src.gnss_analyzer.explorer import Explorer
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     args = parser.parse_args()
-    rows = list(read_rows(args.input))
-    speeds = []
-    for _, row in rows:
-        try:
-            speeds.append(float(row["speed_kmh"]))
-        except (TypeError, ValueError):
-            pass
-    print("Records:", len(rows))
-    print("Invalid speeds:", len(rows) - len(speeds))
-    print("Average speed:", sum(speeds) / len(speeds) if speeds else None)
+    explorer = Explorer()
+    try:
+        for _, row in read_rows(args.input):
+            explorer.add(row, parse_fields(row))
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Error: {error}\n")
+    print(json.dumps(explorer.summary(), indent=2))
+
+
+if __name__ == "__main__":
+    main()
