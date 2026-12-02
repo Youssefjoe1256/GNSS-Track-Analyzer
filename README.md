@@ -1,1 +1,1 @@
-# GNSS-Track-Analyzer
+# GNSS Track Analyzer
