@@ -132,3 +132,20 @@ def test_output_collision_preserves_input(tmp_path, row):
     with pytest.raises(ValueError, match="distinct"):
         run_pipeline(src, tmp_path)
     assert src.read_bytes() == original
+
+
+def test_explorer_console_report(tmp_path, row, capsys):
+    from src.gnss_analyzer.presentation import display_report
+
+    src = tmp_path / "input.csv"
+    write_csv(src, [dict(row, fix_type="3D", latitude="", speed_kmh="40"),
+                    dict(row, fix_type="RTK_FIX"), dict(row, fix_type="RTK_FIX", speed_kmh="")])
+    result = run_pipeline(src, tmp_path / "out")
+    display_report(result, text=True)
+    output = capsys.readouterr().out
+    assert "Valid recorded speeds: 2" in output and "Mean recorded speed: 26.00 km/h" in output
+    assert output.index("RTK_FIX") < output.index("3D")
+    assert "valid_coordinates: 1" in output and "speed_in_range: 1" in output
+
+    display_report(result)
+    assert json.loads(capsys.readouterr().out) == result
