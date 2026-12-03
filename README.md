@@ -13,6 +13,10 @@ use every finite, nonnegative recorded speed, even when coordinates are missing.
 Unusually high but parseable speeds remain visible in the raw report.
 Naive timestamps in these educational CSVs represent UTC.
 
+Add `--format text` to print the explorer statistics, ranked fix types,
+field problems and rejection counts in the terminal. The default console
+format and the saved report file are JSON.
+
 ## Filtering
 
 ```sh
@@ -25,6 +29,28 @@ checks displacement from the last accepted position using the UTC interval.
 Rejected points never update that reference. Duplicate or backwards times
 relative to the accepted reference are rejected. The output folder contains
 accepted.csv and rejected.csv, with source identifiers and all failed rules.
+
+### Strict and permissive filters
+
+Run these commands on the original cycling CSV. Both use the same recorded
+speed limit of 60 km/h, with the optional displacement check disabled.
+
+```sh
+python main.py data/rower_pomiar_surowy.csv --min-satellites 12 --max-accuracy 2 --output output/strict --format text
+python main.py data/rower_pomiar_surowy.csv --min-satellites 4 --max-accuracy 20 --output output/permissive --format text
+```
+
+| Configuration | Minimum satellites | Maximum reported error | Accepted | Rejected |
+|---|---:|---:|---:|---:|
+| Strict | 12 | 2 m | 1,747 | 1,253 |
+| Course defaults | 8 | 5 m | 2,964 | 36 |
+| Permissive | 4 | 20 m | 2,972 | 28 |
+
+Treating rejection as a flag for a bad measurement, the strict settings can
+produce false positives by flagging usable fixes. The permissive settings
+can produce false negatives by accepting unreliable fixes. The strict run
+rejects 1,225 more rows than the permissive run. The CSV has no independent
+per-row quality labels with which to count actual false positives or negatives.
 
 ## Object model
 

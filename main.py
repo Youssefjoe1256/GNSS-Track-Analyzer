@@ -1,7 +1,7 @@
 """Analyze a synthetic GNSS track and export its quality decisions."""
 import argparse
-import json
 from pathlib import Path
+from src.gnss_analyzer.presentation import display_report
 from src.gnss_analyzer.pipeline import Settings, run_pipeline
 
 
@@ -17,7 +17,10 @@ def main():
     parser.add_argument("--moving-threshold", type=float, default=1.0, help="km/h")
     parser.add_argument("--max-gap", type=float, default=10.0, help="seconds")
     parser.add_argument("--plots", action="store_true", help="save trajectory and speed PNGs")
+    parser.add_argument("--format", choices=("json", "text"), default="json",
+                        help="console format; text includes the ranked fix-type table")
     args = vars(parser.parse_args())
+    text_output = args.pop("format") == "text"
     source, output = args.pop("input"), args.pop("output")
     try:
         from src.gnss_analyzer.visualizer import TrackPlots
@@ -25,7 +28,7 @@ def main():
         report = run_pipeline(source, output, Settings(**args), plots=plots)
     except (OSError, ValueError, ImportError) as error:
         parser.exit(1, f"Error: {error}\n")
-    print(json.dumps(report, indent=2, allow_nan=False))
+    display_report(report, text=text_output)
 
 
 if __name__ == "__main__":
